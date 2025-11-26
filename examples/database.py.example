@@ -1,0 +1,69 @@
+"""
+SQLAlchemy async database setup example.
+
+To use this:
+1. Copy to src/database.py
+2. Install sqlalchemy: uv add sqlalchemy asyncpg
+3. Update config.py with DATABASE_URL
+4. Import and use in your domain models
+"""
+
+from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine, async_sessionmaker
+from sqlalchemy.orm import declarative_base
+
+# Database URL (PostgreSQL example)
+# DATABASE_URL = "postgresql+asyncpg://user:password@localhost/dbname"
+
+# Create async engine
+# engine = create_async_engine(
+#     DATABASE_URL,
+#     echo=True,  # Set to False in production
+#     pool_pre_ping=True,
+#     pool_size=10,
+#     max_overflow=20,
+# )
+
+# Create session factory
+# AsyncSessionLocal = async_sessionmaker(
+#     engine,
+#     class_=AsyncSession,
+#     expire_on_commit=False,
+# )
+
+# Base class for models
+# Base = declarative_base()
+
+
+# Dependency for getting DB session
+# async def get_db():
+#     async with AsyncSessionLocal() as session:
+#         try:
+#             yield session
+#             await session.commit()
+#         except Exception:
+#             await session.rollback()
+#             raise
+#         finally:
+#             await session.close()
+
+
+# Example model
+# class User(Base):
+#     __tablename__ = "users"
+#
+#     id = Column(Integer, primary_key=True, index=True)
+#     email = Column(String, unique=True, index=True)
+#     name = Column(String)
+#     created_at = Column(DateTime, default=datetime.utcnow)
+
+
+# Example usage in router
+# from fastapi import Depends
+# from sqlalchemy.ext.asyncio import AsyncSession
+# from src.database import get_db
+#
+# @router.get("/users")
+# async def get_users(db: AsyncSession = Depends(get_db)):
+#     result = await db.execute(select(User))
+#     users = result.scalars().all()
+#     return users
