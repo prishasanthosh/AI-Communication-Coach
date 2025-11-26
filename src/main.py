@@ -2,6 +2,8 @@
 
 from fastapi import FastAPI
 from fastapi.exceptions import RequestValidationError
+from src.sessions.router import router as sessions_router
+
 
 from src.exceptions import (
     AppException,
@@ -33,7 +35,7 @@ app.add_exception_handler(RequestValidationError, validation_exception_handler) 
 
 # Include routers
 app.include_router(health_router)
-
+app.include_router(sessions_router)
 
 @app.get("/")
 async def root():

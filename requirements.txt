@@ -1,0 +1,6 @@
+fastapi
+uvicorn[standard]
+python-dotenv
+pipecat-ai[google,webrtc]
+requests
+onnxruntime
