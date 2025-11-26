@@ -11,7 +11,7 @@ from src.exceptions import (
     validation_exception_handler,
 )
 from src.health.router import router as health_router
-from src.middleware.auth import APIKeyMiddleware
+#from src.middleware.auth import APIKeyMiddleware
 from src.middleware.cors import add_cors_middleware
 from src.middleware.logging import LoggingMiddleware
 
@@ -26,7 +26,7 @@ app = FastAPI(
 
 # Add middleware (order matters - last added runs first)
 add_cors_middleware(app)
-app.add_middleware(APIKeyMiddleware)
+# app.add_middleware(APIKeyMiddleware)
 app.add_middleware(LoggingMiddleware)
 
 # Register exception handlers

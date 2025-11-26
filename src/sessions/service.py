@@ -1,109 +1,152 @@
-import uuid
-import time
+import asyncio
 import base64
+import time
+import uuid
 from typing import Dict, Any
 
 from pipecat.transports.smallwebrtc.transport import SmallWebRTCTransport
 from pipecat.processors.audio.audio_buffer_processor import AudioBufferProcessor
-from google import genai
+from pipecat.services.google.gemini_live.llm import GeminiLiveLLMService
+from pipecat.pipeline.runner import PipelineRunner
+from pipecat.pipeline.pipeline import Pipeline
+from pipecat.observers.base_observer import BaseObserver
 
-from src.config import settings
 
+# -------------------------------------------------------------
+# Global in-memory session storage 
+# -------------------------------------------------------------
 active_sessions: Dict[str, Dict[str, Any]] = {}
 
-##############################################
-# HELPER: Store audio message
-##############################################
 
-async def append_audio(session_id: str, role: str, audio_bytes: bytes, duration_ms: int):
-    audio_b64 = base64.b64encode(audio_bytes).decode("utf-8")
-    active_sessions[session_id]["audio_messages"].append({
-        "role": role,
-        "audio": audio_b64,
-        "timestamp": time.time(),
-        "duration_ms": duration_ms
-    })
+# -------------------------------------------------------------
+# Observer to capture user + assistant audio
+# -------------------------------------------------------------
+class AudioCaptureObserver(BaseObserver):
+    def __init__(self, session_id: str):
+        self.session_id = session_id
+
+    async def on_user_turn_audio_data(self, data: bytes, timestamp: float, duration_ms: int):
+        """Capture raw user audio."""
+        active_sessions[self.session_id]["audio_messages"].append({
+            "role": "user",
+            "audio": base64.b64encode(data).decode("utf-8"),
+            "timestamp": timestamp,
+            "duration_ms": duration_ms
+        })
+
+    async def on_bot_turn_audio_data(self, data: bytes, timestamp: float, duration_ms: int):
+        """Capture raw assistant audio."""
+        active_sessions[self.session_id]["audio_messages"].append({
+            "role": "assistant",
+            "audio": base64.b64encode(data).decode("utf-8"),
+            "timestamp": timestamp,
+            "duration_ms": duration_ms
+        })
 
 
-##############################################
-# HELPER: Create Gemini Live client
-##############################################
-
-def create_gemini_client():
-    return genai.Client(api_key=settings.GEMINI_API_KEY)
-
-
-##############################################
-# CREATE SESSION (called by POST /sessions/start)
-##############################################
-
-async def create_session(user_id: str, level: str, topic: str | None):
+# -------------------------------------------------------------
+# Start a new session
+# -------------------------------------------------------------
+async def start_session(user_id: str, level: str, topic: str | None):
     session_id = str(uuid.uuid4())
+    print(f"[SESSION] Starting session: {session_id}")
 
-    # create Gemini client
-    client = create_gemini_client()
+    # 1. Setup Pipecat transport (WebRTC)
+    transport = SmallWebRTCTransport()
 
-    # audio processor
-    audio_processor = AudioBufferProcessor(
-        on_user_turn_audio_data=lambda audio, ts, dur: append_audio(session_id, "user", audio, dur),
-        on_bot_turn_audio_data=lambda audio, ts, dur: append_audio(session_id, "assistant", audio, dur)
+    # 2. Audio processor for capturing audio
+    audio_processor = AudioBufferProcessor(stream_user_audio=True, stream_bot_audio=True)
+    audio_observer = AudioCaptureObserver(session_id)
+    audio_processor.add_observer(audio_observer)
+
+    # 3. Gemini Live LLM
+    llm_service = GeminiLiveLLMService(
+        model="gemini-2.5-flash-native-audio-preview-09-2025",
+        system_prompt="You are a helpful AI assistant. Keep responses concise and natural."
     )
 
-    # WebRTC transport
-    transport = SmallWebRTCTransport(
-        on_ice_candidate=None,  # you can override if needed
-        audio_processor=audio_processor,
-    )
+    # 4. Build processing pipeline
+    pipeline = Pipeline([
+        audio_processor,
+        llm_service,
+        transport.output_processor   # Pipecat sends audio → WebRTC
+    ])
 
-    # save session
+    runner = PipelineRunner(pipeline)
+    runner_task = asyncio.create_task(runner.start())
+
+    # 5. Create SDP offer (WebRTC connection request)
+    offer_sdp = await transport.create_offer()
+
+    # 6. Save session details
     active_sessions[session_id] = {
         "user_id": user_id,
         "level": level,
         "topic": topic,
         "audio_messages": [],
         "transport": transport,
+        "pipeline_runner": runner,
+        "runner_task": runner_task,
         "audio_processor": audio_processor,
-        "client": client,
+        "created_at": time.time(),
     }
 
-    # Create WebRTC offer SDP
-    offer_sdp = await transport.create_offer()
+    return {
+        "session_id": session_id,
+        "webrtc_offer": offer_sdp
+    }
 
-    return session_id, offer_sdp
 
-
-##############################################
-# ANSWER Handler (POST /webrtc-answer)
-##############################################
-
+# -------------------------------------------------------------
+# Handle WebRTC Answer from Frontend
+# -------------------------------------------------------------
 async def handle_webrtc_answer(session_id: str, sdp_answer: str):
-    transport = active_sessions[session_id]["transport"]
-    await transport.set_answer(sdp_answer)
+    session = active_sessions.get(session_id)
+    if not session:
+        raise ValueError("Invalid session ID")
+
+    await session["transport"].set_answer(sdp_answer)
+    print(f"[SESSION] Answer set for {session_id}")
 
 
-##############################################
-# ICE CANDIDATE Handler (POST /ice-candidate)
-##############################################
-
+# -------------------------------------------------------------
+# Handle ICE Candidate
+# -------------------------------------------------------------
 async def handle_ice_candidate(session_id: str, candidate: dict):
-    transport = active_sessions[session_id]["transport"]
-    await transport.add_ice_candidate(candidate)
+    session = active_sessions.get(session_id)
+    if not session:
+        raise ValueError("Invalid session ID")
+
+    await session["transport"].add_ice_candidate(candidate)
 
 
-##############################################
-# STOP SESSION
-##############################################
-
+# -------------------------------------------------------------
+# Stop session & stop audio recording
+# -------------------------------------------------------------
 async def stop_session(session_id: str):
     session = active_sessions.get(session_id)
     if not session:
-        return
+        raise ValueError("Invalid session ID")
 
-    transport = session["transport"]
-    audio_processor = session["audio_processor"]
+    print(f"[SESSION] Stopping session: {session_id}")
 
-    try:
-        await audio_processor.stop()
-        await transport.stop()
-    except:
-        pass
+    # Stop audio processing
+    await session["audio_processor"].stop()
+
+    # Stop pipeline runner
+    runner_task = session["runner_task"]
+    if runner_task and not runner_task.done():
+        runner_task.cancel()
+
+    return {"status": "stopped"}
+
+
+# -------------------------------------------------------------
+# Return collected audio messages
+# -------------------------------------------------------------
+async def get_audio_messages(session_id: str):
+    session = active_sessions.get(session_id)
+    if not session:
+        raise ValueError("Invalid session ID")
+
+    return {"audio_messages": session["audio_messages"]}
