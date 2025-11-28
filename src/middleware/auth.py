@@ -1,5 +1,3 @@
-"""API Key authentication middleware."""
-
 from fastapi import Request
 from fastapi.responses import JSONResponse
 from starlette.middleware.base import BaseHTTPMiddleware
@@ -12,9 +10,14 @@ class APIKeyMiddleware(BaseHTTPMiddleware):
 
     async def dispatch(self, request: Request, call_next):
         """Validate API key before processing request."""
-        # Skip auth for public endpoints
+
+        # Skip public endpoints
         public_paths = ["/", "/docs", "/redoc", "/openapi.json", "/health"]
         if request.url.path in public_paths:
+            return await call_next(request)
+
+        # Skip OPTIONS preflight requests
+        if request.method == "OPTIONS":
             return await call_next(request)
 
         # Get API key from header

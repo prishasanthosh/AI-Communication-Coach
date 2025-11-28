@@ -1,21 +1,26 @@
-# Ruff configuration
-line-length = 100
-target-version = "py312"
+line-length = 88
+target-version = "py311"
 
-exclude = [
-    ".git",
-    "__pycache__",
-    ".venv",
-    ".mypy_cache",
-    ".pytest_cache",
-    ".ruff_cache",
-    "build",
-    "dist",
-]
+[format]
+quote-style = "double"
+indent-style = "space"
+skip-magic-trailing-comma = false
+line-ending = "lf"
 
 [lint]
-select = ["E", "F", "I"]
-ignore = []
+select = [
+    "E",      # pycodestyle errors
+    "F",      # pyflakes
+    "W",      # pycodestyle warnings
+    "I",      # isort
+    "B",      # bugbear
+    "UP",     # pyupgrade
+    "ASYNC",  # async rules
+]
+
+ignore = [
+    "E203"    # Keep this to avoid Black vs Ruff conflict
+]
 
 [lint.isort]
 known-first-party = ["src"]

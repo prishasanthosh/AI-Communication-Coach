@@ -1,3 +1,4 @@
+# ruff: noqa: E501
 """
 Configuration Module for AI Assistant
 
@@ -6,30 +7,29 @@ Simply change the configuration to transform the weather assistant into
 any other type of AI assistant (customer service, technical support, etc.).
 """
 
-from typing import Dict, List, Any
 from dataclasses import dataclass
 
 
 @dataclass
 class AssistantConfig:
     """Configuration for different types of AI assistants."""
-    
+
     # Basic Information
     name: str
     description: str
     version: str
-    
+
     # System Prompt
     system_prompt: str
-    
+
     # Function Tools
-    tools: List[str]
-    
+    tools: list[str]
+
     # UI Configuration
     ui_title: str
     ui_subtitle: str
     ui_icon: str
-    
+
     # API Configuration
     model: str
     temperature: float = 0.7
@@ -69,7 +69,7 @@ Always be helpful, friendly, and speak naturally as if having a conversation. Ke
     ui_title="🌤️ AI Weather Assistant",
     ui_subtitle="Voice-powered weather information using Gemini Multimodal Live",
     ui_icon="🌤️",
-    model="gemini-2.5-flash-native-audio-preview-09-2025"
+    model="gemini-2.5-flash-native-audio-preview-09-2025",
 )
 
 
@@ -99,11 +99,16 @@ Key areas you focus on:
 - Effective storytelling and persuasion
 
 Always be encouraging, supportive, and provide actionable advice. Remember that effective communication is a skill that can be learned and improved with practice.""",
-    tools=["analyze_speech_pattern", "provide_feedback", "suggest_exercises", "track_progress"],
+    tools=[
+        "analyze_speech_pattern",
+        "provide_feedback",
+        "suggest_exercises",
+        "track_progress",
+    ],
     ui_title="🗣️ AI Communication Coach",
     ui_subtitle="Voice-powered communication skills training using Gemini Multimodal Live",
     ui_icon="🗣️",
-    model="gemini-2.5-flash-native-audio-preview-09-2025"
+    model="gemini-2.5-flash-native-audio-preview-09-2025",
 )
 
 # ============================================================================
@@ -132,7 +137,7 @@ Remember to update the tools list and UI configuration to match your needs.""",
     ui_title="🤖 My Custom Assistant",
     ui_subtitle="Custom voice assistant using Gemini Multimodal Live",
     ui_icon="🤖",
-    model="gemini-2.5-flash-native-audio-preview-09-2025"
+    model="gemini-2.5-flash-native-audio-preview-09-2025",
 )
 
 
@@ -141,12 +146,12 @@ def get_current_config() -> AssistantConfig:
     return CURRENT_ASSISTANT
 
 
-def get_available_configs() -> Dict[str, AssistantConfig]:
+def get_available_configs() -> dict[str, AssistantConfig]:
     """Get all available assistant configurations."""
     return {
         "weather": WEATHER_ASSISTANT,
         "communication_coach": COMMUNICATION_COACH,
-        "custom": CUSTOM_ASSISTANT
+        "custom": CUSTOM_ASSISTANT,
     }
 
 
@@ -155,7 +160,7 @@ def switch_assistant(assistant_type: str) -> AssistantConfig:
     configs = get_available_configs()
     if assistant_type not in configs:
         raise ValueError(f"Unknown assistant type: {assistant_type}")
-    
+
     global CURRENT_ASSISTANT
     CURRENT_ASSISTANT = configs[assistant_type]
     return CURRENT_ASSISTANT

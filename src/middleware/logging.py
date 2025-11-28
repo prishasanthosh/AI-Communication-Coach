@@ -10,7 +10,7 @@ from starlette.middleware.base import BaseHTTPMiddleware
 
 from src.config import settings
 
-# Configure logging
+# Configure logging (root level driven by settings.LOG_LEVEL)
 logging.basicConfig(
     level=getattr(logging, settings.LOG_LEVEL.upper()),
     format="%(message)s",
@@ -26,27 +26,49 @@ class LoggingMiddleware(BaseHTTPMiddleware):
         request_id = str(uuid.uuid4())
         start_time = time.time()
 
-        # Log request
-        logger.info(
+        # Log detailed request info at DEBUG to keep console output minimal by default
+        headers_dict = dict(request.headers)
+        logger.debug(
             json.dumps(
                 {
                     "timestamp": time.time(),
                     "request_id": request_id,
                     "method": request.method,
                     "path": request.url.path,
+                    "query_params": str(request.query_params),
+                    "headers": {
+                        k: v
+                        for k, v in headers_dict.items()
+                        if k.lower() not in ["authorization", "cookie"]
+                    },
                     "event": "request_started",
                 }
             )
         )
 
         # Process request
-        response = await call_next(request)
+        try:
+            response = await call_next(request)
+        except Exception as e:
+            logger.error(
+                json.dumps(
+                    {
+                        "timestamp": time.time(),
+                        "request_id": request_id,
+                        "method": request.method,
+                        "path": request.url.path,
+                        "error": str(e),
+                        "event": "request_error",
+                    }
+                )
+            )
+            raise
 
         # Calculate duration
         duration_ms = (time.time() - start_time) * 1000
 
-        # Log response
-        logger.info(
+        # Log response at DEBUG to avoid noisy console output
+        logger.debug(
             json.dumps(
                 {
                     "timestamp": time.time(),
