@@ -1,0 +1,53 @@
+{
+  "users": [
+    {
+      "user_id": "u001",
+      "name": "Anika Verma",
+      "industry": "education",
+      "role": "student",
+      "level": "beginner",
+      "goals": [
+        "improve basic speaking confidence",
+        "accurate sentence formation",
+        "daily conversational English"
+      ],
+      "preferred_topics": ["introductions", "shopping", "study routines"],
+      "personalization_note": "Respond slowly using simple, clear vocabulary.",
+      "description": "Beginner-level learner focusing on daily life English and basic fluency."
+    },
+    {
+      "user_id": "u002",
+      "name": "Rahul Mehta",
+      "industry": "technology",
+      "role": "software engineer",
+      "level": "intermediate",
+      "goals": [
+        "clear professional communication",
+        "better meeting participation",
+        "presentation skills"
+      ],
+      "preferred_topics": [
+        "workplace communication",
+        "project updates",
+        "team collaboration"
+      ],
+      "personalization_note": "Focus on reducing filler words and improving clarity.",
+      "description": "Intermediate-level professional aiming for confident workplace communication."
+    },
+    {
+      "user_id": "u003",
+      "name": "Sophia Wilson",
+      "industry": "marketing",
+      "role": "marketing manager",
+      "level": "advanced",
+      "goals": [
+        "refine pronunciation",
+        "sound more natural",
+        "public speaking enhancement"
+      ],
+      "preferred_topics": ["branding discussions", "market trends", "client negotiations"],
+      "personalization_note": "Encourage advanced vocabulary and natural-sounding expressions.",
+      "description": "Advanced English speaker polishing natural fluency and presentation delivery."
+    }
+  ]
+}

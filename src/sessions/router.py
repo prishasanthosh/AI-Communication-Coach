@@ -103,8 +103,9 @@ async def stop_session(session_id: str):
     except ValueError as e:
         raise HTTPException(status_code=404, detail=str(e)) from e
     except Exception as e:
-        raise HTTPException(status_code=500,
-                            detail=f"Failed to stop session: {str(e)}") from e
+        raise HTTPException(
+            status_code=500, detail=f"Failed to stop session: {str(e)}"
+        ) from e
 
 
 # -------------------------------------------------------------

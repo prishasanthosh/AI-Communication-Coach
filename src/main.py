@@ -18,8 +18,9 @@ from src.sessions.router import router as sessions_router
 # Create FastAPI application
 app = FastAPI(
     title="FastAPI Boilerplate",
-    description=( "Production-ready FastAPI boilerplate for Gen AI projects"
-    " and backend services"),
+    description=(
+        "Production-ready FastAPI boilerplate for Gen AI projects and backend services"
+    ),
     version="1.0.0",
     docs_url="/docs",
     redoc_url="/redoc",
