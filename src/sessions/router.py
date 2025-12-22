@@ -11,6 +11,7 @@ from src.sessions.schemas import (
     StopSessionResponse,
     WebRTCAnswerRequest,
 )
+from src.sessions.service import active_sessions
 
 logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/sessions", tags=["sessions"])
@@ -32,11 +33,16 @@ async def start_session(req: StartSessionRequest, request: Request):
     try:
         logger.info("[ROUTER] Calling service.start_session...")
         result = await service.start_session(
-            user_id=req.user_id, level=req.level, topic=req.topic
+            user_id=req.user_id,
+            level=req.level,
+            topic=req.topic,
+            existing_scenario=req.existing_scenario,
         )
         logger.info(f"[ROUTER] Session started successfully: {result['session_id']}")
         return StartSessionResponse(
-            session_id=result["session_id"], webrtc_offer=result["webrtc_offer"]
+            session_id=result["session_id"],
+            webrtc_offer=result["webrtc_offer"],
+            scenario=result.get("scenario"),
         )
     except ValueError as e:
         # Configuration errors (e.g., missing API key)
@@ -60,7 +66,7 @@ async def start_session(req: StartSessionRequest, request: Request):
 async def webrtc_answer(session_id: str, req: WebRTCAnswerRequest):
     logger.info(f"[ROUTER] POST /sessions/{session_id}/webrtc-answer called")
     try:
-        await service.handle_webrtc_answer(session_id, req.sdp_answer)
+        await service.handle_webrtc_answer(session_id, req.sdp)
         logger.info(f"[ROUTER] WebRTC answer processed for session {session_id}")
         return {"status": "answer_received"}
     except ValueError as e:
@@ -121,4 +127,30 @@ async def audio_messages(session_id: str):
     except Exception as e:
         raise HTTPException(
             status_code=500, detail=f"Failed to get audio messages: {str(e)}"
+        ) from e
+
+
+# -------------------------------------------------------------
+# GET /sessions/{session_id}/feedback
+# -------------------------------------------------------------
+@router.get("/{session_id}/feedback")
+async def get_feedback(session_id: str):
+    try:
+        if session_id not in active_sessions:
+            raise ValueError("Invalid session ID")
+
+        feedback = active_sessions[session_id].get("feedback_details")
+        if not feedback:
+            # Feedback not generated yet
+            raise HTTPException(status_code=404, detail="Feedback not ready")
+
+        return {"feedback": feedback}
+    except HTTPException:
+        # re-raise HTTPExceptions unchanged
+        raise
+    except ValueError as e:
+        raise HTTPException(status_code=404, detail=str(e)) from e
+    except Exception as e:
+        raise HTTPException(
+            status_code=500, detail=f"Failed to get feedback: {str(e)}"
         ) from e

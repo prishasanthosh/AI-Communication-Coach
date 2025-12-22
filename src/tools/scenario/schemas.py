@@ -5,7 +5,7 @@ class ScenarioRequest(BaseModel):
     industry: str = Field(..., description="User's industry")
     role: str = Field(..., description="User's role or job position")
     level: str = Field(
-        ..., description="Language level", regex="^(beginner|intermediate|advanced)$"
+        ..., description="Language level", pattern="^(beginner|intermediate|advanced)$"
     )
     topic: str | None = Field(None, description="Optional conversation topic")
     personalization_note: str | None = Field(

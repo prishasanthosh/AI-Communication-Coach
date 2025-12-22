@@ -1,7 +1,7 @@
 {
   "users": [
     {
-      "user_id": "u001",
+      "user_id": "user_001",
       "name": "Anika Verma",
       "industry": "education",
       "role": "student",
@@ -16,7 +16,7 @@
       "description": "Beginner-level learner focusing on daily life English and basic fluency."
     },
     {
-      "user_id": "u002",
+      "user_id": "user_002",
       "name": "Rahul Mehta",
       "industry": "technology",
       "role": "software engineer",
@@ -35,7 +35,7 @@
       "description": "Intermediate-level professional aiming for confident workplace communication."
     },
     {
-      "user_id": "u003",
+      "user_id": "user_003",
       "name": "Sophia Wilson",
       "industry": "marketing",
       "role": "marketing manager",

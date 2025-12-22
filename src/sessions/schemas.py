@@ -12,6 +12,9 @@ class StartSessionRequest(BaseModel):
         ..., description="Proficiency level (beginner/intermediate/advanced)"
     )
     topic: str | None = Field(None, description="Optional conversation topic")
+    existing_scenario: dict[str, Any] | None = Field(
+        None, description="Optional existing scenario to reuse"
+    )
 
 
 class StartSessionResponse(BaseModel):
@@ -19,13 +22,16 @@ class StartSessionResponse(BaseModel):
     webrtc_offer: str = Field(
         ..., description="SDP offer for initializing WebRTC connection"
     )
+    scenario: dict[str, Any] | None = Field(
+        None, description="Generated scenario details"
+    )
 
 
 # -------------------------------------------------------------
 # POST /sessions/{session_id}/webrtc-answer
 # -------------------------------------------------------------
 class WebRTCAnswerRequest(BaseModel):
-    sdp_answer: str = Field(..., description="Client-generated SDP answer")
+    sdp: str = Field(..., description="Client-generated SDP answer")
 
 
 # -------------------------------------------------------------
