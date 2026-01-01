@@ -14,12 +14,12 @@ load_dotenv()
 logger = logging.getLogger(__name__)
 logging.basicConfig(level=logging.INFO, format="%(levelname)s | %(name)s: %(message)s")
 
-# Configure Gemini 2.5 Flash
+# Configure Gemini
 genai.configure(api_key=os.getenv("GEMINI_API_KEY"))
 model = genai.GenerativeModel(
-    "gemini-2.5-flash",
+    "gemini-2.0-flash-exp",
     generation_config={
-        "temperature": 0.7,
+        "temperature": 0.8,
         "max_output_tokens": 512,
     },
 )
@@ -27,7 +27,7 @@ model = genai.GenerativeModel(
 
 async def generate_scenario(request: ScenarioRequest) -> ScenarioResponse:
     """
-    Generate a communication scenario using Gemini 2.5 Flash.
+    Generate a communication scenario using Gemini.
     This is a clean service layer function (no Pipecat).
     """
 
@@ -40,13 +40,16 @@ async def generate_scenario(request: ScenarioRequest) -> ScenarioResponse:
     # ---------- PROMPT ----------
     prompt = (
         "You are an AI Communication Coach.\n\n"
-        "Create a JSON object describing an English communication scenario "
+        "Create a creative, realistic, and HIGHLY SPECIFIC JSON object describing an English communication scenario "
         "for a user with:\n"
         f"- Industry: {industry}\n"
         f"- Role: {role}\n"
         f"- English Level: {level}\n"
         f"- Topic: {topic}\n"
         f"- Personalization Note: {personalization_note}\n\n"
+        "CRITICAL: Avoid common clichés (like 'meeting a new classmate' or 'ordering coffee') unless specifically requested. "
+        "Be inventive! Think of professional challenges, specific industry problems, or unique social situations "
+        "relevant to the user's role and profile.\n\n"
         "Respond ONLY with a valid JSON object using markdown ```json.\n\n"
         "{\n"
         '  "title": "short scenario title",\n'
