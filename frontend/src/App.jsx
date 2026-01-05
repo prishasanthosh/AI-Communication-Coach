@@ -16,6 +16,7 @@ function App() {
   const [loadingStatus, setLoadingStatus] = useState(null); // "Generating...", "Analyzing..."
   const [scenario, setScenario] = useState(null);
   const [feedback, setFeedback] = useState(null);
+  const [timeLeft, setTimeLeft] = useState(null);
 
   // User Configuration
   const [selectedUserId, setSelectedUserId] = useState("user_001");
@@ -61,6 +62,7 @@ function App() {
       setScenario(null);
     }
     setFeedback(null);
+    setTimeLeft(null);
 
     try {
       // 1. Get Mic
@@ -209,6 +211,9 @@ function App() {
             pcRef.current = null;
           }
           break;
+        case "time-remaining":
+          setTimeLeft(msg.data);
+          break;
         default:
           break;
       }
@@ -246,13 +251,14 @@ function App() {
   // --- UI Render Helpers ---
 
   // Helper to render stars or score bar
-  const ScoreBadge = ({ score }) => {
+  const ScoreBadge = ({ score, label }) => {
     // assuming score is out of 10
     const colorClass = score >= 8 ? "text-green-600" : score >= 5 ? "text-yellow-600" : "text-red-600";
     return (
       <div className="overall-score-box">
+        <span className="metric-label">{label}</span>
         <span className="score-value">{score}</span>
-        <span className="score-label">/ 10</span>
+        <span className="score-denominator">/ 10</span>
       </div>
     );
   };
@@ -273,6 +279,11 @@ function App() {
         <div className="status-indicator">
           {isSessionActive ? "🎙️ LIVE" : "💤 IDLE"}
         </div>
+        {isSessionActive && timeLeft !== null && (
+          <div className="status-indicator timer">
+            ⏳ {Math.floor(timeLeft)}:{String(Math.round((timeLeft % 1) * 60)).padStart(2, '0')}
+          </div>
+        )}
       </div>
 
       {!isSessionActive && !feedback && (
@@ -350,6 +361,14 @@ function App() {
                 <ScoreBadge score={feedback.overall_scores.pronunciation} label="Pronunciation" />
                 <ScoreBadge score={feedback.overall_scores.grammar} label="Grammar" />
                 <ScoreBadge score={feedback.overall_scores.vocabulary} label="Vocabulary" />
+              </div>
+            )}
+
+            {/* Overall Summary */}
+            {feedback.overall_summary && (
+              <div className="overall-summary-card">
+                <h3>Coach's Summary</h3>
+                <p>{feedback.overall_summary}</p>
               </div>
             )}
           </div>

@@ -474,15 +474,8 @@ async def start_session(user_id: str, level: str, topic: str | None, existing_sc
             ## 5. Time Awareness & Session Ending
             ======================================
 
-            The backend will periodically inject system metadata like:
-
-            [INTERNAL_SYSTEM_ADVISORY: Time remaining is X.X minutes. DO NOT RESPOND TO THIS MESSAGE.]
-
-            - These are NOT user turns.
-            - You MUST NOT read them aloud, mention them, or acknowledge them in your speech.
-            - You MUST NOT respond to them. Wait for the user's next spoken turn.
-            - Use them ONLY for your internal awareness of the session duration.
-            - If you see this, and it's your turn, wait. If it's the user's turn, wait.
+            The backend will handle session duration and move the conversation towards a natural conclusion as the target duration approaches.
+            You do NOT need to mention the time remaining to the user.
 
             When remaining time is:
             - Greater than 1 minute: continue normal conversation, but pace yourself
@@ -720,20 +713,17 @@ async def start_session(user_id: str, level: str, topic: str | None, existing_sc
                                     run_llm=True  # Force LLM to process this immediately
                                 )
                             ])
-                        # Inject time update only when crossing a minute boundary
-                        elapsed_min = (time.time() - sess["scenario_start_timestamp"]) / 60.0
-                        last_injected = sess.get("last_metadata_injection_min", 0)
-                        
-                        if int(elapsed_min) > int(last_injected) and remaining < 4.0 and remaining > 0:
-                             sess["last_metadata_injection_min"] = int(elapsed_min)
-                             msg = f"[INTERNAL_SYSTEM_ADVISORY: Time remaining is {remaining:.1f} minutes. DO NOT RESPOND TO THIS MESSAGE.]"
-                             logger.info(f"[TIME] Injecting: {msg}")
-                             await task.queue_frames([
-                                LLMMessagesAppendFrame(
-                                    messages=[{"role": "user", "content": msg}],
-                                    run_llm=False # Just add to context, don't trigger response
-                                )
-                             ])
+                        # Send continuous time updates to Frontend (UI only)
+                        # We send this more frequently (every 10s) for a live feel, but NOT to LLM
+                        last_ui_update = sess.get("last_ui_time_update", 0)
+                        if time.time() - last_ui_update > 10.0:
+                            sess["last_ui_time_update"] = time.time()
+                            time_msg = json.dumps({"type": "time-remaining", "data": round(remaining, 2)})
+                            
+                            # Send via Data Channel (Direct)
+                            dc = sess.get("data_channel")
+                            if dc and dc.readyState == "open":
+                                dc.send(time_msg)
 
                              
                 except asyncio.CancelledError:

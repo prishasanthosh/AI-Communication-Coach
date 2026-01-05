@@ -69,6 +69,16 @@ header p {
   font-weight: 500;
 }
 
+.status-indicator.timer {
+  color: var(--primary-color);
+  font-family: monospace;
+  font-size: 1.1rem;
+  font-weight: 700;
+  padding: 2px 8px;
+  background: #eff6ff;
+  border-radius: 4px;
+}
+
 .status-dot {
   width: 10px;
   height: 10px;
@@ -410,10 +420,18 @@ header p {
   color: var(--success-color);
 }
 
-.score-label {
+.metric-label {
+  font-size: 0.85rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  color: var(--secondary-color);
+  margin-bottom: 0.25rem;
+}
+
+.score-denominator {
   font-size: 0.8rem;
-  text-align: center;
-  margin-top: 0.5rem;
+  color: #15803d;
+  margin-top: 0.25rem;
 }
 
 .feedback-details {
@@ -472,4 +490,29 @@ header p {
 .correct {
   color: var(--success-color);
   font-weight: 600;
+}
+
+.overall-summary-card {
+  margin-top: 1.5rem;
+  padding: 1.5rem;
+  background: #fdf2f8;
+  border-radius: 12px;
+  border-left: 4px solid #db2777;
+  text-align: left;
+}
+
+.overall-summary-card h3 {
+  color: #9d174d;
+  margin-top: 0;
+  margin-bottom: 0.75rem;
+  font-size: 1.1rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.overall-summary-card p {
+  color: #831843;
+  line-height: 1.6;
+  margin: 0;
 }
